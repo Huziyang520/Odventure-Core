@@ -30,5 +30,11 @@ public class ModNetwork {
                 .decoder(AdjustDisplayPacket::decode)
                 .consumerMainThread(AdjustDisplayPacket::handle)
                 .add();
+
+        CHANNEL.messageBuilder(VariantSwitchPacket.class, id++, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(VariantSwitchPacket::encode)
+                .decoder(VariantSwitchPacket::decode)
+                .consumerMainThread(VariantSwitchPacket::handle)
+                .add();
     }
 }

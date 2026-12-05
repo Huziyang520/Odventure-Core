@@ -25,10 +25,6 @@ public class ConfigCache {
         return ModConfig.RENDER_FINISHED_ITEMS.get();
     }
 
-    public static boolean showFloatingName() {
-        return ModConfig.SHOW_FLOATING_NAME.get();
-    }
-
     public static ItemDisplayContext embeddedRenderContext() {
         EmbeddedRenderMode mode = ModConfig.EMBEDDED_RENDER_MODE.get();
         return switch (mode) {

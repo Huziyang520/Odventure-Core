@@ -8,6 +8,7 @@ public class MedalData {
     private String customName;
     private boolean contentLocked;
     private boolean nameLocked;
+    private CompoundTag contentNbt;
 
     public MedalData() {
         this(ItemStack.EMPTY, "", false, false);
@@ -29,6 +30,8 @@ public class MedalData {
     public void setCustomName(String name) { this.customName = name == null ? "" : name; }
     public void setContentLocked(boolean v) { this.contentLocked = v; }
     public void setNameLocked(boolean v) { this.nameLocked = v; }
+    public CompoundTag getContentNbt() { return contentNbt; }
+    public void setContentNbt(CompoundTag tag) { this.contentNbt = tag; }
 
     public boolean isEmpty() {
         return embeddedItem.isEmpty() && customName.isEmpty() && !contentLocked && !nameLocked;
@@ -41,6 +44,7 @@ public class MedalData {
         tag.putString("CustomName", customName);
         tag.putBoolean("ContentLocked", contentLocked);
         tag.putBoolean("NameLocked", nameLocked);
+        if (contentNbt != null) tag.put("ContentNbt", contentNbt.copy());
         return tag;
     }
 
@@ -53,6 +57,13 @@ public class MedalData {
                 tag.getString("CustomName"),
                 tag.getBoolean("ContentLocked"),
                 tag.getBoolean("NameLocked")
-        );
+        ).withNbt(tag);
+    }
+
+    private MedalData withNbt(CompoundTag tag) {
+        if (tag.contains("ContentNbt")) {
+            this.contentNbt = tag.getCompound("ContentNbt");
+        }
+        return this;
     }
 }

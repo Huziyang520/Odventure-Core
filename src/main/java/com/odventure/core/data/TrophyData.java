@@ -16,6 +16,7 @@ public class TrophyData {
     private float displayScale;
     private float displayYaw;
     private float displayY;
+    @Nullable private CompoundTag contentNbt;
 
     public TrophyData() {
         this(ContentType.NONE, null, "", false, false, 1f, 0f, 0f);
@@ -53,6 +54,8 @@ public class TrophyData {
     public void setDisplayScale(float v) { this.displayScale = v; }
     public void setDisplayYaw(float v) { this.displayYaw = v; }
     public void setDisplayY(float v) { this.displayY = v; }
+    @Nullable public CompoundTag getContentNbt() { return contentNbt; }
+    public void setContentNbt(@Nullable CompoundTag tag) { this.contentNbt = tag; }
 
     public boolean isEmpty() {
         return contentType == ContentType.NONE && !contentLocked && !nameLocked && customName.isEmpty();
@@ -67,6 +70,7 @@ public class TrophyData {
         tag.putFloat("DisplayScale", displayScale);
         tag.putFloat("DisplayYaw", displayYaw);
         tag.putFloat("DisplayY", displayY);
+        if (contentNbt != null) tag.put("ContentNbt", contentNbt.copy());
         return tag;
     }
 
@@ -83,12 +87,16 @@ public class TrophyData {
         float scale = tag.contains("DisplayScale") ? tag.getFloat("DisplayScale") : 1f;
         float yaw = tag.getFloat("DisplayYaw");
         float y = tag.getFloat("DisplayY");
-        return new TrophyData(
+        TrophyData d = new TrophyData(
                 type, id,
                 tag.getString("CustomName"),
                 tag.getBoolean("ContentLocked"),
                 tag.getBoolean("NameLocked"),
                 scale, yaw, y
         );
+        if (tag.contains("ContentNbt")) {
+            d.setContentNbt(tag.getCompound("ContentNbt"));
+        }
+        return d;
     }
 }

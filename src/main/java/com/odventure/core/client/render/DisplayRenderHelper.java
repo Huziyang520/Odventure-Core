@@ -47,6 +47,9 @@ public class DisplayRenderHelper {
         Item item = BuiltInRegistries.ITEM.get(data.getContentId());
         if (item == null) return;
         ItemStack stack = new ItemStack(item);
+        if (data.getContentNbt() != null) {
+            stack.setTag(data.getContentNbt().copy());
+        }
         float s = 0.6f;
         pose.pushPose();
         pose.translate(0.0, 0.35, 0.0);
@@ -63,6 +66,13 @@ public class DisplayRenderHelper {
             if (type == null || FakeEntityCache.isBlacklisted(type)) return;
             Entity entity = FakeEntityCache.get(level, type);
             if (entity == null) return;
+
+            if (data.getContentNbt() != null) {
+                try {
+                    entity.load(data.getContentNbt().copy());
+                } catch (Exception ignored) {
+                }
+            }
 
             entity.tickCount = 0;
             entity.xOld = entity.getX();

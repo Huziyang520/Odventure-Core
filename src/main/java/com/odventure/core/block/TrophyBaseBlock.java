@@ -137,7 +137,9 @@ public class TrophyBaseBlock extends HorizontalDirectionalBlock implements Entit
             if (level.isClientSide) {
                 DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
                         () -> () -> ClientHelper.openAdjustScreen(pos,
-                                data.getDisplayScale(), data.getDisplayYaw(), data.getDisplayY()));
+                                data.getDisplayScale(), data.getDisplayYaw(), data.getDisplayY(),
+                                data.getCustomName(),
+                                data.getContentNbt() != null ? data.getContentNbt().toString() : ""));
             }
             return InteractionResult.sidedSuccess(level.isClientSide);
         }
