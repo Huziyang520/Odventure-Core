@@ -30,12 +30,16 @@ public class TrophyBaseRenderer implements BlockEntityRenderer<TrophyBaseBlockEn
         TrophyData data = be.getData();
 
         if (data.getContentType() != TrophyData.ContentType.NONE && data.getContentId() != null) {
-            float yRot = facingToDegrees(be.getBlockState().getValue(HorizontalDirectionalBlock.FACING));
+            float yRot = facingToDegrees(be.getBlockState().getValue(HorizontalDirectionalBlock.FACING)) + data.getDisplayYaw();
+            // Blocks and entities face north by default here, items (FIXED context) face south.
+            if (data.getContentType() == TrophyData.ContentType.ITEM) {
+                yRot += 180f;
+            }
             float ds = data.getDisplayScale() <= 0 ? 1f : data.getDisplayScale();
 
             pose.pushPose();
             pose.translate(0.5, BASE_TOP + data.getDisplayY(), 0.5);
-            pose.mulPose(Axis.YP.rotationDegrees(yRot + data.getDisplayYaw()));
+            pose.mulPose(Axis.YP.rotationDegrees(yRot));
             pose.scale(ds, ds, ds);
             DisplayRenderHelper.renderTrophyContent(data, level, pose, buffer, light, overlay);
             pose.popPose();
@@ -65,10 +69,10 @@ public class TrophyBaseRenderer implements BlockEntityRenderer<TrophyBaseBlockEn
 
     private float facingToDegrees(Direction facing) {
         return switch (facing) {
-            case SOUTH -> 0f;
-            case WEST -> 90f;
-            case NORTH -> 180f;
-            case EAST -> 270f;
+            case NORTH -> 0f;
+            case EAST -> 90f;
+            case SOUTH -> 180f;
+            case WEST -> 270f;
             default -> 0f;
         };
     }
