@@ -11,5 +11,20 @@
   "screen.odventure_core.adjust": "展示参数调整",
   "screen.odventure_core.scale": "缩放",
   "screen.odventure_core.yaw": "旋转角度",
-  "screen.odventure_core.yoff": "高度偏移"
+  "screen.odventure_core.yoff": "高度偏移",
+  "odventure_core.configuration.title": "Odventure Core 设置",
+  "odventure_core.configuration.section.odventure.core.client.toml": "客户端",
+  "odventure_core.configuration.section.odventure.core.common.toml": "通用",
+  "odventure_core.configuration.render.renderFinishedItems": "渲染成品物品",
+  "odventure_core.configuration.render.renderFinishedItems.tooltip": "在成品物品上动态渲染其保存的内容，而不是普通图标。",
+  "odventure_core.configuration.render.showFloatingName": "显示悬浮名字",
+  "odventure_core.configuration.render.showFloatingName.tooltip": "视线对准奖杯或奖章时显示悬浮名字。",
+  "odventure_core.configuration.render.embeddedRenderMode": "内嵌渲染模式",
+  "odventure_core.configuration.render.embeddedRenderMode.tooltip": "内嵌物品的渲染上下文：平面图标、地面模型，或不做展示变换的模型。",
+  "odventure_core.configuration.entities.renderBlacklist": "实体渲染黑名单",
+  "odventure_core.configuration.entities.renderBlacklist.tooltip": "永不渲染的实体注册名；避免无法渲染的类型导致崩溃。",
+  "odventure_core.configuration.gameplay.enableAnvilBlock": "屏蔽铁砧改名",
+  "odventure_core.configuration.gameplay.enableAnvilBlock.tooltip": "阻止铁砧对成品改名。",
+  "odventure_core.configuration.gameplay.enableSneakRetrieve": "潜行取回",
+  "odventure_core.configuration.gameplay.enableSneakRetrieve.tooltip": "允许潜行右键取回物品；关闭则只能破坏取回。"
 }
