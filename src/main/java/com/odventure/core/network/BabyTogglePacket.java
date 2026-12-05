@@ -17,7 +17,7 @@ import net.minecraftforge.network.NetworkEvent;
 
 import java.util.function.Supplier;
 
-/** Toggles the displayed entity between adult and baby. */
+/** Toggles the displayed entity between adult and baby. Handles AgeableMob and IsBaby-based mobs. */
 public class BabyTogglePacket {
     private final BlockPos pos;
 
@@ -48,16 +48,29 @@ public class BabyTogglePacket {
 
             EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.get(d.getContentId());
             Entity entity = type.create(level);
-            if (!(entity instanceof AgeableMob ageable)) return;
-
+            if (entity == null) return;
             if (d.getContentNbt() != null) {
                 try {
                     entity.load(d.getContentNbt().copy());
                 } catch (Exception ignored) {
                 }
             }
-            ageable.setBaby(!ageable.isBaby());
-            CompoundTag tag = entity.saveWithoutId(new CompoundTag());
+
+            CompoundTag tag;
+            if (entity instanceof AgeableMob ageable) {
+                ageable.setBaby(!ageable.isBaby());
+                tag = entity.saveWithoutId(new CompoundTag());
+            } else {
+                // Mobs like the zombie carry their own "IsBaby" flag rather than being AgeableMob.
+                CompoundTag src = d.getContentNbt() != null
+                        ? d.getContentNbt().copy()
+                        : entity.saveWithoutId(new CompoundTag());
+                if (!src.contains("IsBaby")) {
+                    src.putBoolean("IsBaby", false);
+                }
+                src.putBoolean("IsBaby", !src.getBoolean("IsBaby"));
+                tag = src;
+            }
             d.setContentNbt(tag);
             trophy.setData(d);
         });

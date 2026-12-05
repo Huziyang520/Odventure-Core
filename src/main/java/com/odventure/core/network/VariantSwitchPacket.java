@@ -2,6 +2,7 @@ package com.odventure.core.network;
 
 import com.odventure.core.block.entity.TrophyBaseBlockEntity;
 import com.odventure.core.data.TrophyData;
+import com.odventure.core.util.VariantKeys;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
@@ -19,8 +20,7 @@ import java.util.function.Supplier;
 
 /** Cycles a common integer/byte variant field of the displayed entity's NBT. */
 public class VariantSwitchPacket {
-    private static final List<String> INT_KEYS = List.of(
-            "Variant", "variant", "Color", "color", "Type", "type", "Pattern", "pattern", "Coat", "coat");
+    private static final List<String> INT_KEYS = VariantKeys.KEYS;
 
     private final BlockPos pos;
     private final int direction;
