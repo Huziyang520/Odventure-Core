@@ -14,6 +14,7 @@
   "screen.odventure_core.yoff": "高度偏移",
   "screen.odventure_core.nbt": "NBT（SNBT）",
   "screen.odventure_core.variant": "切换变体",
+  "screen.odventure_core.baby": "切换幼年/成年",
   "odventure_core.configuration.title": "Odventure Core 设置",
   "odventure_core.configuration.section.odventure.core.client.toml": "客户端",
   "odventure_core.configuration.section.odventure.core.common.toml": "通用",

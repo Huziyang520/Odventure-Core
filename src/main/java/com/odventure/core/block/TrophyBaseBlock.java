@@ -11,6 +11,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
@@ -117,6 +118,13 @@ public class TrophyBaseBlock extends HorizontalDirectionalBlock implements Entit
                     }
                 }
                 data.setContentLocked(true);
+                if (data.getContentType() == TrophyData.ContentType.ENTITY && data.getContentId() != null) {
+                    EntityType<?> et = BuiltInRegistries.ENTITY_TYPE.get(data.getContentId());
+                    Entity e = et.create(level);
+                    if (e != null) {
+                        data.setContentNbt(e.saveWithoutId(new CompoundTag()));
+                    }
+                }
                 be.setData(data);
                 if (!player.getAbilities().instabuild) {
                     held.shrink(1);
@@ -139,7 +147,9 @@ public class TrophyBaseBlock extends HorizontalDirectionalBlock implements Entit
                         () -> () -> ClientHelper.openAdjustScreen(pos,
                                 data.getDisplayScale(), data.getDisplayYaw(), data.getDisplayY(),
                                 data.getCustomName(),
-                                data.getContentNbt() != null ? data.getContentNbt().toString() : ""));
+                                data.getContentNbt() != null ? data.getContentNbt().toString() : "",
+                                data.getContentType().name(),
+                                data.getContentId() != null ? data.getContentId().toString() : ""));
             }
             return InteractionResult.sidedSuccess(level.isClientSide);
         }

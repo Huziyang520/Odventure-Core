@@ -14,6 +14,7 @@
    "screen.odventure_core.yoff": "Y Offset",
    "screen.odventure_core.nbt": "NBT (SNBT)",
    "screen.odventure_core.variant": "Switch Variant",
+   "screen.odventure_core.baby": "Baby / Adult",
    "odventure_core.configuration.title": "Odventure Core Settings",
    "odventure_core.configuration.section.odventure.core.client.toml": "Client",
    "odventure_core.configuration.section.odventure.core.common.toml": "Common",

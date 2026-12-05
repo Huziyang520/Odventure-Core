@@ -60,14 +60,23 @@ public class VariantSwitchPacket {
 
             boolean changed = false;
             for (String key : INT_KEYS) {
-                if (!tag.contains(key)) continue;
-                int v;
-                if (tag.getTagType(key) == 99) {           // numeric tag (byte/short/int/etc.)
-                    v = tag.getInt(key);
-                    int next = ((v + msg.direction) % 16 + 16) % 16;
-                    tag.putInt(key, next);
-                    changed = true;
-                    break;
+                int tid = tag.getTagType(key);
+                if (tid == 1) {                       // byte
+                    int v = tag.getByte(key);
+                    tag.putByte(key, (byte) ((((v + msg.direction) % 16) + 16) % 16));
+                    changed = true; break;
+                } else if (tid == 2) {                // short
+                    int v = tag.getShort(key);
+                    tag.putShort(key, (short) ((((v + msg.direction) % 16) + 16) % 16));
+                    changed = true; break;
+                } else if (tid == 3) {                // int
+                    int v = tag.getInt(key);
+                    tag.putInt(key, (((v + msg.direction) % 16) + 16) % 16);
+                    changed = true; break;
+                } else if (tid == 4) {                // long
+                    long v = tag.getLong(key);
+                    tag.putLong(key, (((v + msg.direction) % 16) + 16) % 16);
+                    changed = true; break;
                 }
             }
             if (!changed) return;

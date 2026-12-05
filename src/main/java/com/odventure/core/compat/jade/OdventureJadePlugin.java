@@ -29,6 +29,9 @@ public class OdventureJadePlugin implements IWailaPlugin {
         OdventureBlockProvider provider = new OdventureBlockProvider();
         registration.registerBlockComponent(provider, TrophyBaseBlock.class);
         registration.registerBlockComponent(provider, MedalBlock.class);
+        // Dedicated icon channel so Jade never renders the displayed entity/item/block content as the icon.
+        registration.registerBlockIcon(provider, TrophyBaseBlock.class);
+        registration.registerBlockIcon(provider, MedalBlock.class);
     }
 
     static final class OdventureBlockProvider implements IBlockComponentProvider {

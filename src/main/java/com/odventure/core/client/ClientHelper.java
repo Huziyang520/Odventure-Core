@@ -10,7 +10,8 @@ public class ClientHelper {
         Minecraft.getInstance().setScreen(new NameScreen(pos, initial));
     }
 
-    public static void openAdjustScreen(BlockPos pos, float scale, float yaw, float yOff, String name, String nbt) {
-        Minecraft.getInstance().setScreen(new AdjustDisplayScreen(pos, scale, yaw, yOff, name, nbt));
+    public static void openAdjustScreen(BlockPos pos, float scale, float yaw, float yOff, String name, String nbt,
+                                        String contentType, String contentId) {
+        Minecraft.getInstance().setScreen(new AdjustDisplayScreen(pos, scale, yaw, yOff, name, nbt, contentType, contentId));
     }
 }
