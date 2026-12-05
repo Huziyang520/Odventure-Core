@@ -20,12 +20,12 @@ import net.minecraft.world.level.block.state.BlockState;
 public class DisplayRenderHelper {
 
     public static void renderTrophyContent(TrophyData data, Level level, PoseStack pose,
-                                           MultiBufferSource buffer, int light, int overlay) {
+                                           MultiBufferSource buffer, int light, int overlay, Object cacheKey) {
         if (data.getContentType() == TrophyData.ContentType.NONE || data.getContentId() == null) return;
         switch (data.getContentType()) {
             case BLOCK -> renderBlock(data, pose, buffer, light, overlay);
             case ITEM -> renderItem(data, level, pose, buffer, light, overlay);
-            case ENTITY -> renderEntity(data, level, pose, buffer, light);
+            case ENTITY -> renderEntity(data, level, pose, buffer, light, cacheKey);
             default -> {}
         }
     }
@@ -60,11 +60,11 @@ public class DisplayRenderHelper {
         pose.popPose();
     }
 
-    private static void renderEntity(TrophyData data, Level level, PoseStack pose, MultiBufferSource buffer, int light) {
+    private static void renderEntity(TrophyData data, Level level, PoseStack pose, MultiBufferSource buffer, int light, Object cacheKey) {
         try {
             EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.get(data.getContentId());
             if (type == null || FakeEntityCache.isBlacklisted(type)) return;
-            Entity entity = FakeEntityCache.get(level, type);
+            Entity entity = FakeEntityCache.get(level, type, cacheKey);
             if (entity == null) return;
 
             if (data.getContentNbt() != null) {
@@ -92,10 +92,12 @@ public class DisplayRenderHelper {
                 living.hurtTime = 0;
             }
 
-            float h = Math.max(entity.getBbHeight(), 0.1f);
-            float w = Math.max(entity.getBbWidth(), 0.1f);
+            // Normalize against the ADULT bounding box. A baby's own box is smaller, so using it would
+            // scale the baby back up to adult size (only the head looked bigger). Against adult size the
+            // baby keeps the vanilla proportion and renders smaller.
+            float[] adult = FakeEntityCache.adultSize(level, type);
             float target = 0.8f;
-            float scale = target / Math.max(h, w);
+            float scale = target / Math.max(adult[0], adult[1]);
 
             pose.pushPose();
             pose.scale(scale, scale, scale);

@@ -37,7 +37,7 @@ public class TrophyBaseRenderer implements BlockEntityRenderer<TrophyBaseBlockEn
         pose.translate(0.5, BASE_TOP + data.getDisplayY(), 0.5);
         pose.mulPose(Axis.YP.rotationDegrees(yRot));
         pose.scale(ds, ds, ds);
-        DisplayRenderHelper.renderTrophyContent(data, level, pose, buffer, light, overlay);
+        DisplayRenderHelper.renderTrophyContent(data, level, pose, buffer, light, overlay, be.getBlockPos());
         pose.popPose();
     }
 

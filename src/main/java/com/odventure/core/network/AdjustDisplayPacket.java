@@ -14,35 +14,28 @@ import net.minecraftforge.network.NetworkEvent;
 
 import java.util.function.Supplier;
 
+/**
+ * Carries the trophy's full data NBT. The NBT box on the client is the single source of truth, so the
+ * server re-loads display params, name and content NBT straight from it. The displayed content identity
+ * (type + id) is protected: it must match what the block already holds, so this screen can tune but never
+ * swap or clear the displayed thing.
+ */
 public class AdjustDisplayPacket {
     private final BlockPos pos;
-    private final float scale;
-    private final float yaw;
-    private final float yOff;
-    private final String name;
-    private final String nbt;
+    private final String dataNbt;
 
-    public AdjustDisplayPacket(BlockPos pos, float scale, float yaw, float yOff, String name, String nbt) {
+    public AdjustDisplayPacket(BlockPos pos, String dataNbt) {
         this.pos = pos;
-        this.scale = scale;
-        this.yaw = yaw;
-        this.yOff = yOff;
-        this.name = name == null ? "" : name;
-        this.nbt = nbt == null ? "" : nbt;
+        this.dataNbt = dataNbt == null ? "" : dataNbt;
     }
 
     public static void encode(AdjustDisplayPacket msg, FriendlyByteBuf buf) {
         buf.writeBlockPos(msg.pos);
-        buf.writeFloat(msg.scale);
-        buf.writeFloat(msg.yaw);
-        buf.writeFloat(msg.yOff);
-        buf.writeUtf(msg.name);
-        buf.writeUtf(msg.nbt);
+        buf.writeUtf(msg.dataNbt, 262144);
     }
 
     public static AdjustDisplayPacket decode(FriendlyByteBuf buf) {
-        return new AdjustDisplayPacket(buf.readBlockPos(), buf.readFloat(), buf.readFloat(), buf.readFloat(),
-                buf.readUtf(), buf.readUtf());
+        return new AdjustDisplayPacket(buf.readBlockPos(), buf.readUtf(262144));
     }
 
     public static void handle(AdjustDisplayPacket msg, Supplier<NetworkEvent.Context> ctx) {
@@ -54,31 +47,30 @@ public class AdjustDisplayPacket {
             if (player.distanceToSqr(Vec3.atCenterOf(msg.pos)) > 64.0) return;
 
             BlockEntity be = level.getBlockEntity(msg.pos);
-            if (be instanceof TrophyBaseBlockEntity trophy) {
-                TrophyData d = trophy.getData();
-                if (!d.isContentLocked()) return;
-                d.setDisplayScale(clamp(msg.scale, 0.05f, 10f));
-                d.setDisplayYaw(msg.yaw % 360f);
-                d.setDisplayY(clamp(msg.yOff, -1f, 2f));
+            if (!(be instanceof TrophyBaseBlockEntity trophy)) return;
+            TrophyData existing = trophy.getData();
+            if (!existing.isContentLocked()) return;
 
-                if (!msg.name.isEmpty()) {
-                    d.setCustomName(msg.name);
-                    d.setNameLocked(true);
-                }
-
-                String trimmed = msg.nbt.trim();
-                if (trimmed.isEmpty()) {
-                    d.setContentNbt(null);
-                } else {
-                    try {
-                        CompoundTag tag = TagParser.parseTag(trimmed);
-                        d.setContentNbt(tag);
-                    } catch (Exception ignored) {
-                        // invalid SNBT: keep previous data
-                    }
-                }
-                trophy.setData(d);
+            CompoundTag tag;
+            try {
+                tag = TagParser.parseTag(msg.dataNbt);
+            } catch (Exception e) {
+                return;
             }
+            TrophyData parsed = TrophyData.load(tag);
+
+            // Never let this screen change which content is displayed.
+            if (parsed.getContentType() != existing.getContentType()) return;
+            if (existing.getContentId() == null || parsed.getContentId() == null
+                    || !existing.getContentId().equals(parsed.getContentId())) return;
+
+            existing.setDisplayScale(clamp(parsed.getDisplayScale(), 0.05f, 10f));
+            existing.setDisplayYaw(parsed.getDisplayYaw() % 360f);
+            existing.setDisplayY(clamp(parsed.getDisplayY(), -1f, 2f));
+            existing.setCustomName(parsed.getCustomName());
+            existing.setNameLocked(true);
+            existing.setContentNbt(parsed.getContentNbt() != null ? parsed.getContentNbt().copy() : null);
+            trophy.setData(existing);
         });
         ctx.get().setPacketHandled(true);
     }
