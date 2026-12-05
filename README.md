@@ -30,7 +30,7 @@ Odventure Core adds display blocks for showing off anything in the game. Mount a
 
 ## Configuration
 
-All options are server config and can be edited in the generated config files. When **Neo Configuration Screen Port** is installed, the same settings are also available from an in-game screen behind the mod list's config button; without it, edit the config files directly.
+All options are server config and can be edited in the generated config files. The mod's settings screen is provided through the required **Neo Configuration Screen Port** dependency and appears behind the mod list's config button.
 
 | Option | Type | Default | Description |
 | --- | --- | --- | --- |
@@ -103,7 +103,7 @@ Odventure Core 添加了用于展示游戏内任意内容的陈列方块。你�
 
 ## 配置
 
-所有选项均为服务端配置，可在生成的配置文件中修改。安装 **Neo Configuration Screen Port** 后，同样的设置也会出现在模组列表配置按钮后面的游戏内界面；未安装时直接编辑配置文件即可。
+所有选项均为服务端配置，可在生成的配置文件中修改。模组的设置界面由必需的 **Neo Configuration Screen Port** 前置提供，出现在模组列表配置按钮后面。
 
 | 选项 | 类型 | 默认值 | 说明 |
 | --- | --- | --- | --- |

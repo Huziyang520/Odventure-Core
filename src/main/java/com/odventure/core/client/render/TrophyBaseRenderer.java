@@ -65,10 +65,10 @@ public class TrophyBaseRenderer implements BlockEntityRenderer<TrophyBaseBlockEn
 
     private float facingToDegrees(Direction facing) {
         return switch (facing) {
-            case SOUTH -> 0f;
-            case WEST -> 90f;
-            case NORTH -> 180f;
-            case EAST -> 270f;
+            case NORTH -> 0f;
+            case SOUTH -> 180f;
+            case WEST -> 270f;
+            case EAST -> 90f;
             default -> 0f;
         };
     }

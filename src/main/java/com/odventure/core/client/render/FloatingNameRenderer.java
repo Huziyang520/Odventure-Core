@@ -6,6 +6,10 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.renderer.MultiBufferSource;
 import org.joml.Matrix4f;
 
+/**
+ * Draws the floating name as depth-tested text with a shadow and no world-space backdrop,
+ * so nearby blocks are never seen through a translucent plate.
+ */
 public class FloatingNameRenderer {
     public static void render(String text, float height, PoseStack pose,
                               MultiBufferSource buffer, int light) {
@@ -19,12 +23,9 @@ public class FloatingNameRenderer {
         pose.scale(-0.025f, -0.025f, 0.025f);
         Matrix4f matrix = pose.last().pose();
 
-        float bgOpacity = mc.options.getBackgroundOpacity(0.25f);
-        int bgColor = (int) (bgOpacity * 255.0f) << 24;
         float x = -font.width(text) / 2.0f;
-
-        font.drawInBatch(text, x, 0, 0xFFFFFFFF, false, matrix, buffer,
-                Font.DisplayMode.NORMAL, bgColor, light);
+        font.drawInBatch(text, x, 0, 0xFFFFFFFF, true, matrix, buffer,
+                Font.DisplayMode.NORMAL, 0, light);
         pose.popPose();
     }
 }

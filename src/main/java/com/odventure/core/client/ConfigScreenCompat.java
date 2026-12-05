@@ -3,8 +3,8 @@ package com.odventure.core.client;
 import com.odventure.core.OdventureCore;
 
 /**
- * Optional bridge to Neo Configuration Screen Port. Reflection only, so the mod loads
- * normally when the prerequisite is absent and no third-party type is linked statically.
+ * Registers the in-game config screen through the required Neo Configuration Screen Port
+ * prerequisite. Reflection keeps the mod free of a hard class reference while remaining optional-free.
  */
 public final class ConfigScreenCompat {
     private static final String REGISTRATION_CLASS =
