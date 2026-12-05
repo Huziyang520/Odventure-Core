@@ -77,10 +77,13 @@ sourceSets.main.resources { srcDir 'src/generated/resources' }
 repositories {
     mavenCentral()
     maven { url = 'https://maven.minecraftforge.net/' }
+    maven { url = 'https://api.modrinth.com/maven' }
 }
 
 dependencies {
     minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
+    // Jade API, optional: only the compat classes reference it, loaded only when Jade is present.
+    compileOnly "maven.modrinth:jade:11.13.3+forge"
 }
 
 tasks.named('processResources', ProcessResources).configure {
