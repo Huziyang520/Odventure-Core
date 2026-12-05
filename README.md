@@ -1,5 +1,7 @@
 # Odventure Core
 
+Homepage: https://github.com/Huziyang520/Odventure-Core · Issues: https://github.com/Huziyang520/Odventure-Core/issues
+
 Odventure Core adds display blocks for showing off anything in the game. Mount a block, an item, or a whole mob on a trophy base or a wall medal, give it a custom name, and let other players admire it. Every finished piece becomes a data-carrying item that can be picked up, moved, and placed again.
 
 ## Features
