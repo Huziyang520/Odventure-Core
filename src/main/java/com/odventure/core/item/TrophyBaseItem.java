@@ -37,6 +37,13 @@ public class TrophyBaseItem extends BlockItem {
 
     @Override
     public Component getName(ItemStack stack) {
+        CompoundTag tag = stack.getTagElement("BlockEntityTag");
+        if (tag != null) {
+            TrophyData named = TrophyData.load(tag);
+            if (named.isNameLocked() && !named.getCustomName().isEmpty()) {
+                return Component.literal(named.getCustomName());
+            }
+        }
         if (isFinished(stack)) {
             return Component.translatable("item.odventure_core.trophy_base.finished");
         }
@@ -51,11 +58,6 @@ public class TrophyBaseItem extends BlockItem {
         }
         CompoundTag tag = stack.getTagElement("BlockEntityTag");
         TrophyData data = tag != null ? TrophyData.load(tag) : new TrophyData();
-
-        String name = data.isNameLocked() && !data.getCustomName().isEmpty()
-                ? data.getCustomName()
-                : Component.translatable("tooltip.odventure_core.unnamed").getString();
-        tooltip.add(Component.literal(name).withStyle(ChatFormatting.GRAY));
 
         if (data.isContentLocked() && data.getContentId() != null) {
             Component contentName = resolveContentName(data);

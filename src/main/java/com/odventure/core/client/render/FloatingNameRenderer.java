@@ -7,8 +7,8 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import org.joml.Matrix4f;
 
 /**
- * Draws the floating name as depth-tested text with a shadow and no world-space backdrop,
- * so nearby blocks are never seen through a translucent plate.
+ * Draws the floating name with a depth-tested, fully opaque backdrop so blocks behind
+ * the plate are never seen through it.
  */
 public class FloatingNameRenderer {
     public static void render(String text, float height, PoseStack pose,
@@ -25,7 +25,7 @@ public class FloatingNameRenderer {
 
         float x = -font.width(text) / 2.0f;
         font.drawInBatch(text, x, 0, 0xFFFFFFFF, true, matrix, buffer,
-                Font.DisplayMode.NORMAL, 0, light);
+                Font.DisplayMode.NORMAL, 0xFF000000, light);
         pose.popPose();
     }
 }

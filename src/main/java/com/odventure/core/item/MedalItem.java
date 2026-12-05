@@ -34,6 +34,13 @@ public class MedalItem extends BlockItem {
 
     @Override
     public Component getName(ItemStack stack) {
+        CompoundTag tag = stack.getTagElement("BlockEntityTag");
+        if (tag != null) {
+            MedalData named = MedalData.load(tag);
+            if (named.isNameLocked() && !named.getCustomName().isEmpty()) {
+                return Component.literal(named.getCustomName());
+            }
+        }
         if (isFinished(stack)) {
             return Component.translatable("item.odventure_core.medal.finished");
         }
@@ -48,11 +55,6 @@ public class MedalItem extends BlockItem {
         }
         CompoundTag tag = stack.getTagElement("BlockEntityTag");
         MedalData data = tag != null ? MedalData.load(tag) : new MedalData();
-
-        String name = data.isNameLocked() && !data.getCustomName().isEmpty()
-                ? data.getCustomName()
-                : Component.translatable("tooltip.odventure_core.unnamed").getString();
-        tooltip.add(Component.literal(name).withStyle(ChatFormatting.GRAY));
 
         if (data.isContentLocked() && !data.getEmbeddedItem().isEmpty()) {
             tooltip.add(data.getEmbeddedItem().getHoverName().copy().withStyle(ChatFormatting.GRAY));

@@ -19,6 +19,9 @@ public class AdjustDisplayScreen extends Screen {
     private EditBox yawBox;
     private EditBox yBox;
 
+    private static final int BOX_W = 150;
+    private static final int BOX_H = 20;
+
     public AdjustDisplayScreen(BlockPos pos, float scale, float yaw, float y) {
         super(Component.translatable("screen.odventure_core.adjust"));
         this.pos = pos;
@@ -31,23 +34,25 @@ public class AdjustDisplayScreen extends Screen {
     protected void init() {
         int cx = this.width / 2;
         int cy = this.height / 2;
+        int x = cx - BOX_W / 2;
 
-        scaleBox = new EditBox(this.font, cx - 60, cy - 40, 120, 18, Component.empty());
+        scaleBox = new EditBox(this.font, x, cy - 70, BOX_W, BOX_H, Component.empty());
         scaleBox.setValue(Float.toString(initScale));
         addRenderableWidget(scaleBox);
 
-        yawBox = new EditBox(this.font, cx - 60, cy - 10, 120, 18, Component.empty());
+        yawBox = new EditBox(this.font, x, cy - 30, BOX_W, BOX_H, Component.empty());
         yawBox.setValue(Float.toString(initYaw));
         addRenderableWidget(yawBox);
 
-        yBox = new EditBox(this.font, cx - 60, cy + 20, 120, 18, Component.empty());
+        yBox = new EditBox(this.font, x, cy + 10, BOX_W, BOX_H, Component.empty());
         yBox.setValue(Float.toString(initY));
         addRenderableWidget(yBox);
 
+        int btnW = (BOX_W - 10) / 2;
         addRenderableWidget(Button.builder(Component.translatable("gui.done"), b -> apply())
-                .bounds(cx - 100, cy + 50, 95, 20).build());
+                .bounds(x, cy + 44, btnW, 20).build());
         addRenderableWidget(Button.builder(Component.translatable("gui.cancel"), b -> onClose())
-                .bounds(cx + 5, cy + 50, 95, 20).build());
+                .bounds(x + btnW + 10, cy + 44, btnW, 20).build());
 
         setInitialFocus(scaleBox);
     }
@@ -73,10 +78,11 @@ public class AdjustDisplayScreen extends Screen {
         renderBackground(g);
         int cx = this.width / 2;
         int cy = this.height / 2;
-        g.drawCenteredString(this.font, this.title, cx, cy - 65, 0xFFFFFF);
-        g.drawString(this.font, Component.translatable("screen.odventure_core.scale"), cx - 60, cy - 52, 0xA0A0A0);
-        g.drawString(this.font, Component.translatable("screen.odventure_core.yaw"), cx - 60, cy - 22, 0xA0A0A0);
-        g.drawString(this.font, Component.translatable("screen.odventure_core.yoff"), cx - 60, cy + 8, 0xA0A0A0);
+        int labelX = cx - BOX_W / 2;
+        g.drawCenteredString(this.font, this.title, cx, cy - 110, 0xFFFFFF);
+        g.drawString(this.font, Component.translatable("screen.odventure_core.scale"), labelX, cy - 84, 0xFFFFFF);
+        g.drawString(this.font, Component.translatable("screen.odventure_core.yaw"), labelX, cy - 44, 0xFFFFFF);
+        g.drawString(this.font, Component.translatable("screen.odventure_core.yoff"), labelX, cy - 4, 0xFFFFFF);
         super.render(g, mouseX, mouseY, partialTick);
     }
 
