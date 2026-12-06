@@ -32,7 +32,10 @@ public class FakeEntityCache {
             return create(level, type);
         }
         Entity e = CACHE.get(key);
-        if (e == null || e.level() != level) {
+        // The key is the block position, which outlives the trophy that filled it. When a different
+        // creature is placed at the same spot the cached entity keeps the old type (so the old model
+        // rendered). Recreate whenever the cached entity's type no longer matches what is displayed.
+        if (e == null || e.level() != level || e.getType() != type) {
             e = create(level, type);
             if (e == null) return null;
             CACHE.put(key, e);
