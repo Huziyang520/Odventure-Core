@@ -9,7 +9,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
-import net.minecraft.client.gui.components.MultiLineEditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -41,25 +40,24 @@ public class AdjustDisplayScreen extends Screen {
     private EditBox yawBox;
     private EditBox yBox;
     private EditBox nameBox;
-    private MultiLineEditBox nbtBox;
+    private SafeMultiLineEditBox nbtBox;
 
-    // Grid layout (computed in init()).
+    // Centered grid layout (computed in init()).
     private final int labelW = 96;
     private final int gap = 12;
     private final int boxH = 20;
     private final int rowH = 26;
-    private final int numW = 90;
-    private final int nameW = 200;
+    private final int colW = 200;
     private final int nbtH = 96;
-    private final int btnW = 140;
-    private int contentLeft;
-    private int contentW;
+    private int gridLeft;
+    private int gridW;
     private int fieldX;
     private int startY;
     private int scaleY;
     private int yawY;
     private int yBiY;
     private int nameY;
+    private int nbtLabelY;
     private int nbtY;
 
     public AdjustDisplayScreen(BlockPos pos, String dataNbt, String contentType, String contentId) {
@@ -104,31 +102,34 @@ public class AdjustDisplayScreen extends Screen {
     @Override
     protected void init() {
         int cx = this.width / 2;
-        contentW = Math.min(560, this.width - 60);
-        contentLeft = cx - contentW / 2;
-        fieldX = contentLeft + labelW + gap;
-        int nbtW = contentLeft + contentW - fieldX;
+        gridW = Math.min(labelW + gap + colW, this.width - 40);
+        int fieldW = gridW - labelW - gap;
+        gridLeft = cx - gridW / 2;
+        fieldX = gridLeft + labelW + gap;
 
-        int totalH = 4 * rowH + (showNbt ? nbtH + 8 : 0) + 10 + boxH;
-        startY = Math.max(24, (this.height - totalH) / 2);
+        int optionCount = (hasVariant ? 1 : 0) + (ageable ? 1 : 0);
+        int totalH = 4 * rowH + (showNbt ? 12 + nbtH + 8 : 0) + (optionCount > 0 ? boxH + 8 : 0) + boxH;
+        startY = Math.max(20, (this.height - totalH) / 2);
 
         int y = startY;
         scaleY = y;
-        scaleBox = numField(y, Float.toString(getFloat("DisplayScale", 1f)));
+        scaleBox = field(y, fieldW, Float.toString(getFloat("DisplayScale", 1f)));
         y += rowH;
         yawY = y;
-        yawBox = numField(y, Float.toString(getFloat("DisplayYaw", 0f)));
+        yawBox = field(y, fieldW, Float.toString(getFloat("DisplayYaw", 0f)));
         y += rowH;
         yBiY = y;
-        yBox = numField(y, Float.toString(getFloat("DisplayY", 0f)));
+        yBox = field(y, fieldW, Float.toString(getFloat("DisplayY", 0f)));
         y += rowH;
         nameY = y;
-        nameBox = nameField(y, editing.getString("CustomName"));
+        nameBox = field(y, fieldW, editing.getString("CustomName"));
         y += rowH;
 
         if (showNbt) {
+            nbtLabelY = y;
+            y += 12;
             nbtY = y;
-            nbtBox = new MultiLineEditBox(this.font, fieldX, nbtY, nbtW, nbtH, Component.empty(), Component.empty());
+            nbtBox = new SafeMultiLineEditBox(this.font, gridLeft, nbtY, gridW, nbtH, Component.empty(), Component.empty());
             nbtBox.setValue(editing.toString());
             addRenderableWidget(nbtBox);
             y += nbtH + 8;
@@ -140,43 +141,34 @@ public class AdjustDisplayScreen extends Screen {
         nameBox.setResponder(s -> syncFromFields());
 
         int by = y + 2;
-        int optionCount = (hasVariant ? 1 : 0) + (ageable ? 1 : 0);
         if (optionCount > 0) {
-            int ox = fieldX;
+            int bw = (gridW - (optionCount - 1) * gap) / optionCount;
+            int ox = gridLeft;
             if (hasVariant) {
                 addRenderableWidget(Button.builder(Component.translatable("screen.odventure_core.variant"),
                                 b -> applyThenToggle(() -> ModNetwork.CHANNEL.sendToServer(new VariantSwitchPacket(pos, 1))))
-                        .bounds(ox, by, btnW, boxH).build());
-                ox += btnW + gap;
+                        .bounds(ox, by, bw, boxH).build());
+                ox += bw + gap;
             }
             if (ageable) {
                 addRenderableWidget(Button.builder(Component.translatable("screen.odventure_core.baby"),
                                 b -> applyThenToggle(() -> ModNetwork.CHANNEL.sendToServer(new BabyTogglePacket(pos))))
-                        .bounds(ox, by, btnW, boxH).build());
+                        .bounds(ox, by, bw, boxH).build());
             }
             by += boxH + 8;
         }
 
-        int pairW = btnW * 2 + gap;
-        int px = contentLeft + (contentW - pairW) / 2;
+        int bw2 = (gridW - gap) / 2;
         addRenderableWidget(Button.builder(Component.translatable("gui.done"), b -> {
             if (applyCurrent()) onClose();
-        }).bounds(px, by, btnW, boxH).build());
+        }).bounds(gridLeft, by, bw2, boxH).build());
         addRenderableWidget(Button.builder(Component.translatable("gui.cancel"), b -> onClose())
-                .bounds(px + btnW + gap, by, btnW, boxH).build());
+                .bounds(gridLeft + bw2 + gap, by, bw2, boxH).build());
 
         setInitialFocus(scaleBox);
     }
 
-    private EditBox numField(int rowY, String value) {
-        return textField(rowY, numW, value);
-    }
-
-    private EditBox nameField(int rowY, String value) {
-        return textField(rowY, nameW, value);
-    }
-
-    private EditBox textField(int rowY, int width, String value) {
+    private EditBox field(int rowY, int width, String value) {
         EditBox box = new EditBox(this.font, fieldX, rowY, width, boxH, Component.empty());
         box.setMaxLength(256);
         box.setValue(value == null ? "" : value);
@@ -270,7 +262,7 @@ public class AdjustDisplayScreen extends Screen {
         labelRight(g, "screen.odventure_core.name", nameY + (boxH - this.font.lineHeight) / 2, 0xFFFFFF);
         if (showNbt && nbtBox != null) {
             int color = nbtValid(nbtBox.getValue()) ? 0xFFFFFF : 0xFF5555;
-            labelRight(g, "screen.odventure_core.nbt", nbtY + (boxH - this.font.lineHeight) / 2, color);
+            g.drawString(this.font, Component.translatable("screen.odventure_core.nbt"), gridLeft, nbtLabelY, color);
         }
         super.render(g, mouseX, mouseY, partialTick);
     }
