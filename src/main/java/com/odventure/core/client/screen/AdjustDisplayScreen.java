@@ -6,8 +6,8 @@ import com.odventure.core.network.AdjustDisplayPacket;
 import com.odventure.core.network.BabyTogglePacket;
 import com.odventure.core.network.ModNetwork;
 import com.odventure.core.network.VariantSwitchPacket;
+import com.odventure.core.util.EntityVariants;
 import com.odventure.core.util.QuarkVariantSupport;
-import com.odventure.core.util.VariantKeys;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
@@ -102,7 +102,7 @@ public class AdjustDisplayScreen extends Screen {
                     CompoundTag content = editing.contains("ContentNbt", 10)
                             ? editing.getCompound("ContentNbt")
                             : e.saveWithoutId(new CompoundTag());
-                    variantDetected = VariantKeys.hasNumeric(content) || QuarkVariantSupport.canSwitch(type);
+                    variantDetected = EntityVariants.hasSwitchable(e, content) || QuarkVariantSupport.canSwitch(type);
                 }
             } catch (Exception ignored) {
             }
@@ -317,10 +317,10 @@ public class AdjustDisplayScreen extends Screen {
         int cx = this.width / 2;
         g.drawCenteredString(this.font, this.title, cx, titleY, 0xFFFFFF);
         int textOffset = (BOX_H - this.font.lineHeight) / 2;
-        labelRight(g, "screen.odventure_core.scale", row1Y + textOffset, cell0FieldX - LABEL_GAP);
-        labelRight(g, "screen.odventure_core.yaw", row1Y + textOffset, cell1FieldX - LABEL_GAP);
-        labelRight(g, "screen.odventure_core.yoff", row2Y + textOffset, cell0FieldX - LABEL_GAP);
-        labelRight(g, "screen.odventure_core.name", row2Y + textOffset, cell1FieldX - LABEL_GAP);
+        labelLeft(g, "screen.odventure_core.scale", row1Y + textOffset, gridLeft);
+        labelLeft(g, "screen.odventure_core.yaw", row1Y + textOffset, cell1Left);
+        labelLeft(g, "screen.odventure_core.yoff", row2Y + textOffset, gridLeft);
+        labelLeft(g, "screen.odventure_core.name", row2Y + textOffset, cell1Left);
         if (showNbt && nbtBox != null) {
             int color = nbtValid(nbtBox.getValue()) ? 0xFFFFFF : 0xFF5555;
             g.drawString(this.font, Component.translatable("screen.odventure_core.nbt"), gridLeft, nbtLabelY, color);
@@ -328,9 +328,8 @@ public class AdjustDisplayScreen extends Screen {
         super.render(g, mouseX, mouseY, partialTick);
     }
 
-    private void labelRight(GuiGraphics g, String key, int textY, int endX) {
-        Component c = Component.translatable(key);
-        g.drawString(this.font, c, endX - this.font.width(c), textY, 0xFFFFFF);
+    private void labelLeft(GuiGraphics g, String key, int textY, int x) {
+        g.drawString(this.font, Component.translatable(key), x, textY, 0xFFFFFF);
     }
 
     @Override

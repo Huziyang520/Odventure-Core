@@ -2,8 +2,8 @@ package com.odventure.core.network;
 
 import com.odventure.core.block.entity.TrophyBaseBlockEntity;
 import com.odventure.core.data.TrophyData;
+import com.odventure.core.util.EntityVariants;
 import com.odventure.core.util.QuarkVariantSupport;
-import com.odventure.core.util.VariantKeys;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
@@ -32,8 +32,6 @@ import java.util.function.Supplier;
  * </ul>
  */
 public class VariantSwitchPacket {
-    private static final List<String> INT_KEYS = VariantKeys.KEYS;
-
     private final BlockPos pos;
     private final int direction;
 
@@ -76,7 +74,7 @@ public class VariantSwitchPacket {
             } else {
                 changed = cycleQuarkSkin(type, tag, msg.direction);
                 if (!changed) {
-                    changed = cycleNumericKey(tag, msg.direction);
+                    changed = EntityVariants.cycle(entity, tag, msg.direction);
                 }
             }
             if (!changed) return;
@@ -116,30 +114,5 @@ public class VariantSwitchPacket {
         if (next == null) return false;
         tag.putUUID("UUID", next);
         return true;
-    }
-
-    /** Cycles the first common numeric variant field (sheep colour, cat/rabbit type, ...). */
-    private static boolean cycleNumericKey(CompoundTag tag, int direction) {
-        for (String key : INT_KEYS) {
-            int tid = tag.getTagType(key);
-            if (tid == 1) {                       // byte
-                int v = tag.getByte(key);
-                tag.putByte(key, (byte) ((((v + direction) % 16) + 16) % 16));
-                return true;
-            } else if (tid == 2) {                // short
-                int v = tag.getShort(key);
-                tag.putShort(key, (short) ((((v + direction) % 16) + 16) % 16));
-                return true;
-            } else if (tid == 3) {                // int
-                int v = tag.getInt(key);
-                tag.putInt(key, (((v + direction) % 16) + 16) % 16);
-                return true;
-            } else if (tid == 4) {                // long
-                long v = tag.getLong(key);
-                tag.putLong(key, (((v + direction) % 16) + 16) % 16);
-                return true;
-            }
-        }
-        return false;
     }
 }
