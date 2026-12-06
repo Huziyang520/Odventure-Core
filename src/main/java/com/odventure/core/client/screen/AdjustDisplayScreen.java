@@ -1,5 +1,7 @@
 package com.odventure.core.client.screen;
 
+import com.odventure.core.block.entity.TrophyBaseBlockEntity;
+import com.odventure.core.data.TrophyData;
 import com.odventure.core.network.AdjustDisplayPacket;
 import com.odventure.core.network.BabyTogglePacket;
 import com.odventure.core.network.ModNetwork;
@@ -20,12 +22,22 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.level.block.entity.BlockEntity;
 
 /**
  * Trophy display editor. The NBT box holds the trophy's full data NBT and is the single source of truth:
  * the shortcut fields write straight into it, and "Done" applies whatever the NBT box contains.
  */
 public class AdjustDisplayScreen extends Screen {
+    private static final int LABEL_W = 56;
+    private static final int LABEL_GAP = 6;
+    private static final int FIELD_W = 82;
+    private static final int COL_GAP = 18;
+    private static final int ROW_H = 26;
+    private static final int BOX_H = 20;
+    private static final int TITLE_H = 24;
+    private static final int NBT_H = 100;
+
     private final BlockPos pos;
     private final boolean isEntity;
     private final boolean isItem;
@@ -43,29 +55,22 @@ public class AdjustDisplayScreen extends Screen {
     private EditBox nameBox;
     private SafeMultiLineEditBox nbtBox;
 
-    // Centered grid layout (computed in init()).
-    private final int labelW = 84;
-    private final int gap = 10;
-    private final int boxH = 20;
-    private final int rowH = 26;
-    private final int contentW = 180;
-    private final int nbtH = 92;
-    private final int titleH = 22;
+    // Centered 2x2 grid layout (computed in init()).
     private int gridLeft;
     private int gridW;
-    private int fieldX;
+    private int cellW;
     private int fieldW;
+    private int cell0FieldX;
+    private int cell1Left;
+    private int cell1FieldX;
     private int titleY;
-    private int scaleY;
-    private int yawY;
-    private int yBiY;
-    private int nameY;
+    private int row1Y;
+    private int row2Y;
     private int nbtLabelY;
     private int nbtY;
-    private int panelX;
-    private int panelY;
-    private int panelW;
-    private int panelH;
+
+    private boolean refreshing;
+    private boolean refreshPending;
 
     public AdjustDisplayScreen(BlockPos pos, String dataNbt, String contentType, String contentId) {
         super(Component.translatable("screen.odventure_core.adjust"));
@@ -108,38 +113,37 @@ public class AdjustDisplayScreen extends Screen {
 
     @Override
     protected void init() {
-        int cx = this.width / 2;
-        int margin = 20;
-        gridW = Math.min(labelW + gap + contentW, this.width - margin * 2);
-        fieldW = gridW - labelW - gap;
-        gridLeft = cx - gridW / 2;
-        fieldX = gridLeft + labelW + gap;
+        int margin = 14;
+        int desiredW = (LABEL_W + LABEL_GAP + FIELD_W) * 2 + COL_GAP;
+        gridW = Math.min(desiredW, this.width - margin * 2);
+        cellW = (gridW - COL_GAP) / 2;
+        fieldW = Math.max(40, cellW - LABEL_W - LABEL_GAP);
+        gridLeft = (this.width - gridW) / 2;
+        cell0FieldX = gridLeft + LABEL_W + LABEL_GAP;
+        cell1Left = gridLeft + cellW + COL_GAP;
+        cell1FieldX = cell1Left + LABEL_W + LABEL_GAP;
 
         int optionCount = (hasVariant ? 1 : 0) + (ageable ? 1 : 0);
-        int nh = showNbt ? nbtH : 0;
-        int fixedH = titleH + 4 * rowH + (optionCount > 0 ? boxH + 8 : 0) + 10 + boxH;
-        int totalH = fixedH + (showNbt ? 6 + 10 + nh : 0);
+        int nh = showNbt ? NBT_H : 0;
+        int totalH = TITLE_H + ROW_H * 2 + (showNbt ? 16 + nh : 0)
+                + 8 + (optionCount > 0 ? BOX_H + 6 : 0) + BOX_H;
         // Shrink the NBT box rather than pushing the buttons off a short screen.
         if (showNbt && totalH > this.height - 8) {
             nh = Math.max(44, nh - (totalH - (this.height - 8)));
-            totalH = fixedH + 6 + 10 + nh;
+            totalH = TITLE_H + ROW_H * 2 + 16 + nh + 8 + (optionCount > 0 ? BOX_H + 6 : 0) + BOX_H;
         }
-        int top = Math.max(14, (this.height - totalH) / 2);
+        int top = Math.max(10, (this.height - totalH) / 2);
         titleY = top;
 
-        int y = top + titleH;
-        scaleY = y;
-        scaleBox = field(y, fieldW, Float.toString(getFloat("DisplayScale", 1f)));
-        y += rowH;
-        yawY = y;
-        yawBox = field(y, fieldW, Float.toString(getFloat("DisplayYaw", 0f)));
-        y += rowH;
-        yBiY = y;
-        yBox = field(y, fieldW, Float.toString(getFloat("DisplayY", 0f)));
-        y += rowH;
-        nameY = y;
-        nameBox = field(y, fieldW, editing.getString("CustomName"));
-        y += rowH;
+        int y = top + TITLE_H;
+        row1Y = y;
+        row2Y = y + ROW_H;
+        y += ROW_H * 2;
+
+        scaleBox = field(cell0FieldX, row1Y, fieldW, Float.toString(getFloat("DisplayScale", 1f)));
+        yawBox = field(cell1FieldX, row1Y, fieldW, Float.toString(getFloat("DisplayYaw", 0f)));
+        yBox = field(cell0FieldX, row2Y, fieldW, Float.toString(getFloat("DisplayY", 0f)));
+        nameBox = field(cell1FieldX, row2Y, fieldW, editing.getString("CustomName"));
 
         if (showNbt) {
             y += 6;
@@ -152,49 +156,49 @@ public class AdjustDisplayScreen extends Screen {
             y += nh;
         }
 
-        scaleBox.setResponder(s -> syncFromFields());
-        yawBox.setResponder(s -> syncFromFields());
-        yBox.setResponder(s -> syncFromFields());
-        nameBox.setResponder(s -> syncFromFields());
+        scaleBox.setResponder(s -> {
+            if (!refreshing) syncFromFields();
+        });
+        yawBox.setResponder(s -> {
+            if (!refreshing) syncFromFields();
+        });
+        yBox.setResponder(s -> {
+            if (!refreshing) syncFromFields();
+        });
+        nameBox.setResponder(s -> {
+            if (!refreshing) syncFromFields();
+        });
 
-        int by = y + 10;
+        int by = y + 8;
         if (optionCount > 0) {
-            int obw = optionCount == 1 ? Math.min(200, gridW) : Math.min(130, (gridW - gap) / 2);
-            int ototal = obw * optionCount + gap * (optionCount - 1);
-            int ox = cx - ototal / 2;
+            int ox = gridLeft;
             if (hasVariant) {
+                if (optionCount == 1) ox = gridLeft + (gridW - cellW) / 2;
                 addRenderableWidget(Button.builder(Component.translatable("screen.odventure_core.variant"),
                                 b -> applyThenToggle(() -> ModNetwork.CHANNEL.sendToServer(new VariantSwitchPacket(pos, 1))))
-                        .bounds(ox, by, obw, boxH).build());
-                ox += obw + gap;
+                        .bounds(ox, by, cellW, BOX_H).build());
+                ox += cellW + COL_GAP;
             }
             if (ageable) {
+                if (optionCount == 1) ox = gridLeft + (gridW - cellW) / 2;
                 addRenderableWidget(Button.builder(Component.translatable("screen.odventure_core.baby"),
                                 b -> applyThenToggle(() -> ModNetwork.CHANNEL.sendToServer(new BabyTogglePacket(pos))))
-                        .bounds(ox, by, obw, boxH).build());
+                        .bounds(ox, by, cellW, BOX_H).build());
             }
-            by += boxH + 8;
+            by += BOX_H + 6;
         }
 
-        int btnW = Math.min(100, (gridW - gap) / 2);
-        int btotal = btnW * 2 + gap;
-        int bx = cx - btotal / 2;
         addRenderableWidget(Button.builder(Component.translatable("gui.done"), b -> {
             if (applyCurrent()) onClose();
-        }).bounds(bx, by, btnW, boxH).build());
+        }).bounds(gridLeft, by, cellW, BOX_H).build());
         addRenderableWidget(Button.builder(Component.translatable("gui.cancel"), b -> onClose())
-                .bounds(bx + btnW + gap, by, btnW, boxH).build());
-
-        panelX = gridLeft - 10;
-        panelY = top - 8;
-        panelW = gridW + 20;
-        panelH = (by + boxH) - panelY + 8;
+                .bounds(cell1Left, by, cellW, BOX_H).build());
 
         setInitialFocus(scaleBox);
     }
 
-    private EditBox field(int rowY, int width, String value) {
-        EditBox box = new EditBox(this.font, fieldX, rowY, width, boxH, Component.empty());
+    private EditBox field(int x, int rowY, int width, String value) {
+        EditBox box = new EditBox(this.font, x, rowY, width, BOX_H, Component.empty());
         box.setMaxLength(256);
         box.setValue(value == null ? "" : value);
         addRenderableWidget(box);
@@ -259,10 +263,41 @@ public class AdjustDisplayScreen extends Screen {
         return true;
     }
 
+    /** Toggle actions keep the screen open; the refreshed block data is pulled in by {@link #tick()}. */
     private void applyThenToggle(Runnable toggle) {
         if (!applyCurrent()) return;
         toggle.run();
-        onClose();
+        refreshPending = true;
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (!refreshPending || this.minecraft == null || this.minecraft.level == null) return;
+        BlockEntity be = this.minecraft.level.getBlockEntity(this.pos);
+        if (!(be instanceof TrophyBaseBlockEntity trophy)) {
+            refreshPending = false;
+            return;
+        }
+        CompoundTag current = trophy.getData().save(new CompoundTag());
+        if (!current.equals(this.editing)) {
+            applyDataToFields(trophy.getData());
+            refreshPending = false;
+        }
+    }
+
+    private void applyDataToFields(TrophyData data) {
+        this.editing = data.save(new CompoundTag());
+        this.refreshing = true;
+        try {
+            scaleBox.setValue(Float.toString(getFloat("DisplayScale", 1f)));
+            yawBox.setValue(Float.toString(getFloat("DisplayYaw", 0f)));
+            yBox.setValue(Float.toString(getFloat("DisplayY", 0f)));
+            nameBox.setValue(this.editing.getString("CustomName"));
+            if (nbtBox != null) nbtBox.setValue(this.editing.toString());
+        } finally {
+            this.refreshing = false;
+        }
     }
 
     private boolean nbtValid(String s) {
@@ -279,15 +314,13 @@ public class AdjustDisplayScreen extends Screen {
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         renderBackground(g);
-        if (panelW > 0) {
-            g.fill(panelX, panelY, panelX + panelW, panelY + panelH, 0x70000000);
-        }
         int cx = this.width / 2;
         g.drawCenteredString(this.font, this.title, cx, titleY, 0xFFFFFF);
-        labelRight(g, "screen.odventure_core.scale", scaleY + (boxH - this.font.lineHeight) / 2, 0xFFFFFF);
-        labelRight(g, "screen.odventure_core.yaw", yawY + (boxH - this.font.lineHeight) / 2, 0xFFFFFF);
-        labelRight(g, "screen.odventure_core.yoff", yBiY + (boxH - this.font.lineHeight) / 2, 0xFFFFFF);
-        labelRight(g, "screen.odventure_core.name", nameY + (boxH - this.font.lineHeight) / 2, 0xFFFFFF);
+        int textOffset = (BOX_H - this.font.lineHeight) / 2;
+        labelRight(g, "screen.odventure_core.scale", row1Y + textOffset, cell0FieldX - LABEL_GAP);
+        labelRight(g, "screen.odventure_core.yaw", row1Y + textOffset, cell1FieldX - LABEL_GAP);
+        labelRight(g, "screen.odventure_core.yoff", row2Y + textOffset, cell0FieldX - LABEL_GAP);
+        labelRight(g, "screen.odventure_core.name", row2Y + textOffset, cell1FieldX - LABEL_GAP);
         if (showNbt && nbtBox != null) {
             int color = nbtValid(nbtBox.getValue()) ? 0xFFFFFF : 0xFF5555;
             g.drawString(this.font, Component.translatable("screen.odventure_core.nbt"), gridLeft, nbtLabelY, color);
@@ -295,9 +328,9 @@ public class AdjustDisplayScreen extends Screen {
         super.render(g, mouseX, mouseY, partialTick);
     }
 
-    private void labelRight(GuiGraphics g, String key, int textY, int color) {
+    private void labelRight(GuiGraphics g, String key, int textY, int endX) {
         Component c = Component.translatable(key);
-        g.drawString(this.font, c, fieldX - gap - this.font.width(c), textY, color);
+        g.drawString(this.font, c, endX - this.font.width(c), textY, 0xFFFFFF);
     }
 
     @Override
